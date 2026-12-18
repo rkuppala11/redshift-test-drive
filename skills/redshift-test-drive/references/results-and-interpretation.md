@@ -31,7 +31,12 @@ For each replay with `analysis_iam_role` and `analysis_output` set, under
 
 Replay Analysis (`make replay_analysis`, `tools/ReplayAnalysis/README.md`) reads these for
 selected replays and compares them in a browser: throughput, percentiles, latency
-distribution, top queries, errors and COPY metrics.
+distribution, top queries, errors and COPY metrics. It starts a web server on port 3000 of the
+host, on every IPv4 interface, in front of an API with no login that uses the host's AWS
+credentials and returns query text. Do not add the security-group rule for port 3000 that its
+README describes: keep the port closed and reach the page through an SSH tunnel
+(`ssh -L 3000:127.0.0.1:3000 <host>`), or use the CSVs instead. Close the tunnel when you are done:
+while it is open, other pages in that browser can reach the API.
 
 ## Units and what the numbers include
 

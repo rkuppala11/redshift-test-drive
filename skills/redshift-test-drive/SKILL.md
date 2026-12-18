@@ -14,8 +14,7 @@ metadata:
 This skill drives the tools in this repository. It never writes a configuration file from
 memory: you edit the shipped `config/extract.yaml` and `config/replay.yaml`, run the `make`
 targets in the root `Makefile`, and read the outputs the tools produce. The skill, the code and
-the READMEs are versioned together; the release tag you
-cloned is the version of all three.
+the READMEs are versioned together; the release tag you cloned is the version of all three.
 
 If something here disagrees with `core/README.md` or the code, the code wins; report the
 discrepancy as a GitHub issue.
@@ -35,7 +34,7 @@ migrate.
 |---|---|---|
 | Replay one extracted workload on one or two targets you set up yourself | Workload Replicator (`make extract`, `make replay`) | `core/README.md` |
 | Compare several configurations (node types, RPU sizes, WLM variants, datashare consumer sizes) with the clusters and workgroups created for you (provisioned clusters are paused afterwards when `AUTO_PAUSE` is true; you delete the clusters, workgroups and namespaces yourself) | NodeConfigCompare (CloudFormation + Step Functions + AWS Batch) | `tools/NodeConfigCompare/README.md` |
-| Look at replay results: throughput, percentiles, latency distribution, top queries, errors, COPY metrics, across selected replays | Replay Analysis (`make replay_analysis`, web UI on port 3000) | `tools/ReplayAnalysis/README.md` |
+| Look at replay results: throughput, percentiles, latency distribution, top queries, errors, COPY metrics, across selected replays | Replay Analysis (`make replay_analysis`; its web page on port 3000 has no login, so read [results-and-interpretation](references/results-and-interpretation.md#output-layout) before starting it) | `tools/ReplayAnalysis/README.md` |
 | The workload reads Spectrum external tables or COPYs from S3 that the target cannot reach | External Object Replicator (`make external_object_replicator`), provisioned sources only | `tools/ExternalObjectReplicator/README.md` |
 
 Default to the Workload Replicator for a two-way comparison the user controls; propose
@@ -176,7 +175,7 @@ Each replay with analysis enabled writes, under `analysis_output`, `analysis/<re
 (CSV-format UNLOAD files without an extension, for example `sys_query_history000` and
 `query_metrics000`; the replayer adds `replayerrors000` there when statements failed),
 `aggregated_data/*.csv`, and `out/info.json` plus `out/<replay_id>_report.pdf`. Compare runs in
-Replay Analysis (`make replay_analysis`) or load the CSVs.
+Replay Analysis (`make replay_analysis`; read its port warning in the reference) or load the CSVs.
 Match the same statement across runs by the watermark the replayer prepends to every statement
 (`/* {"xid": ..., "query_idx": ..., "replay_start": ..., "source": "Test-Drive"} */`), never by `query_id`.
 In `raw_data/sys_query_history000` the `elapsed_time`, `queue_time` and `execution_time` columns
@@ -196,6 +195,7 @@ run's S3 prefix, restore any parameter group you changed.
 ## Safety checkpoints
 
 - Never replay against production. Confirm the resolved target identity right before every replay.
+- Use an IAM role scoped to this run, never a broad one: these rules do not limit your credentials.
 - Baseline-vs-target is the user's statement, recorded before analysis.
 - A replay runs every extracted statement, including writes and DDL; only statements that read
   from or write to S3 are held back. The non-production target is the safeguard, not the

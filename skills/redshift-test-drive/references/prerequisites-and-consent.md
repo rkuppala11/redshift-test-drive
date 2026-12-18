@@ -1,5 +1,14 @@
 # Prerequisites and consent
 
+## Contents
+
+- [Audit logging on the source](#audit-logging-on-the-source)
+- [Snapshot and host](#snapshot-and-host)
+- [Credentials](#credentials)
+- [Two hard stops](#two-hard-stops)
+- [Consent record](#consent-record)
+- [Data handling](#data-handling)
+
 Run these checks before the first `make extract`. Stop at the first one that fails and tell
 the user what is missing; do not work around a failed check.
 
@@ -45,6 +54,27 @@ incomplete. Confirm the chosen window actually contains queries.
   the `redshift-serverless:` actions listed there). A Serverless replay still calls
   `redshift:GetClusterCredentials` for the tool's own test connection, even with `secret_name` set.
 
+## Credentials
+
+The tools and your AWS CLI commands use the shell's credentials. Nothing in this skill limits what
+they can do, so the role is the control: use an IAM role made for this run, never an administrator
+role or one that can change production resources, and show it to the user
+(`aws sts get-caller-identity`). `core/README.md` "IAM Permissions" lists actions without
+resources; the user scopes them to the run: create, change and delete only clusters, their final
+snapshots and parameter groups named with the run prefix and Serverless namespaces and workgroups
+that carry the run tag ([target setup](target-setup.md)); `redshift:GetClusterCredentials` only on
+the run's restores (a Serverless target is the cluster `redshift-serverless-<workgroup>` here);
+`iam:PassRole` only for the roles target setup attaches to the restores; S3 only under the run's
+prefixes. If a call is denied, stop and tell the user; never change the role yourself. Ask the
+user to keep your client's per-command approval on for `aws` and `make` commands; this skill
+cannot turn it on.
+
+`make extract` and `make external_object_replicator` connect to the source, and so do the queries
+on the source that [troubleshooting](troubleshooting.md#schema) and
+[datashare-consumer](datashare-consumer.md) ask for; the extract also reads its audit logs. If the
+user can, run all of these under a second role, so the role that deletes cannot log in to
+production; otherwise the run's role needs that access too.
+
 ## Two hard stops
 
 **Production metrics as the baseline.** If the user wants to compare production
@@ -63,7 +93,7 @@ ticket the user names). Do not start until every line has an answer.
 
 | Item | Answer to record |
 |---|---|
-| Source | Cluster or workgroup id, region, account |
+| Source and role | Cluster or workgroup id, region, account; the IAM role the run uses |
 | Window | `start_time` and `end_time`, ISO 8601 with offset |
 | Baseline and target | Which restore is baseline, which is target, and the one difference between them |
 | Not production | The user confirms both replay targets are restores they may change and delete |

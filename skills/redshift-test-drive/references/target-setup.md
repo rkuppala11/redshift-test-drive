@@ -47,7 +47,9 @@ aws redshift create-tags --resource-name <cluster-arn> --tags Key=test-drive-run
 
 A Serverless target is restored into its own namespace and workgroup. Create both first:
 `restore-from-snapshot` restores into an existing namespace and takes no roles, capacity or queue
-settings of its own, so set them when creating the namespace and the workgroup:
+settings of its own, so set them when creating the namespace and the workgroup. The restore
+replaces every database in the namespace it names, and IAM scopes it by snapshot, not by
+namespace: name only the namespace created here, and get the user's yes for it before that line:
 
 ```bash
 aws redshift-serverless get-workgroup --workgroup-name <source-wg> --query 'workgroup.configParameters'
@@ -60,8 +62,9 @@ aws redshift-serverless restore-from-snapshot --namespace-name <ns> --workgroup-
     --snapshot-arn <provisioned-snapshot-arn> --region <region>
 ```
 
-Restores must be reachable from the host. Tag them with the run (for example `test-drive-run=<id>`)
-so [cleanup](cleanup.md) can verify what it deletes.
+Restores must be reachable from the host. Name everything you create for the run with one prefix
+(for example `rtd-<id>-`) and tag restores with the run (for example `test-drive-run=<id>`), so
+the run's IAM role can be limited to them and [cleanup](cleanup.md) can verify what it deletes.
 
 Without `--cluster-parameter-group-name` a restore gets the default parameter group, whose WLM is
 Auto, and without `--iam-roles` it has no roles, so the analysis UNLOAD fails. Attach the source's
@@ -96,7 +99,7 @@ taken. The namespace and workgroup take `--tags` directly.
 | Serverless base capacity | `aws redshift-serverless update-workgroup --workgroup-name <wg> --base-capacity <rpu>`; wait for the workgroup to be `AVAILABLE` |
 | New patch | `aws redshift modify-cluster --maintenance-track-name <track>` on the target; see [patch-validation-and-cache-warming](patch-validation-and-cache-warming.md) |
 | Datashare consumer size | See [datashare-consumer](datashare-consumer.md) |
-| Existing non-production endpoint | Allowed if the user confirms it is not production and may change; record its configuration as above |
+| Existing non-production endpoint | Allowed if the user confirms it is not production and may change; record its configuration as above. The user adds that one endpoint to the run's IAM role |
 
 Manual WLM exists only on provisioned clusters. Serverless has query queues with monitoring rules
 (`wlm_json_configuration` in the workgroup's config parameters) or workgroup-wide limits such as
