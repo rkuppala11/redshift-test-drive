@@ -50,9 +50,10 @@ incomplete. Confirm the chosen window actually contains queries.
   "Preparation"). The baseline and target are restored from it, so both start from the same data.
 - The host can reach the source and target endpoints on their port, has the AWS CLI with a
   default region, and its credentials do not expire before the replay ends.
-- The host's role has the permissions in `core/README.md` "IAM Permissions" (Serverless adds
-  the `redshift-serverless:` actions listed there). A Serverless replay still calls
-  `redshift:GetClusterCredentials` for the tool's own test connection, even with `secret_name` set.
+- The host's role has the permissions in `core/README.md` "IAM Permissions", limited as
+  [Credentials](#credentials) says (Serverless adds the `redshift-serverless:` actions listed
+  there). A Serverless replay still calls `redshift:GetClusterCredentials` for the tool's own test
+  connection, even with `secret_name` set.
 
 ## Credentials
 
@@ -64,16 +65,21 @@ resources; the user scopes them to the run: create, change and delete only clust
 snapshots and parameter groups named with the run prefix and Serverless namespaces and workgroups
 that carry the run tag ([target setup](target-setup.md)); `redshift:GetClusterCredentials` only on
 the run's restores (a Serverless target is the cluster `redshift-serverless-<workgroup>` here);
-`iam:PassRole` only for the roles target setup attaches to the restores; S3 only under the run's
-prefixes. If a call is denied, stop and tell the user; never change the role yourself. Ask the
-user to keep your client's per-command approval on for `aws` and `make` commands; this skill
-cannot turn it on.
+`redshift-serverless:GetCredentials` only on workgroups that carry the run tag;
+`secretsmanager:GetSecretValue` only on the one secret named in `secret_name`;
+`redshift-serverless:TagResource` only on resources that already carry the run tag, and no
+`redshift-serverless:UntagResource` of that tag; `iam:PassRole` only for the roles target setup
+attaches to the restores; S3 only under the run's prefixes; CloudWatch Logs only on log groups the
+run creates (leave the `CloudWatchLogsReadOnlyAccess` policy that `core/README.md` names out of
+this role: it covers every log group). If a call is denied, stop and tell the user; never change
+the role yourself. Ask the user to keep your client's per-command approval on for `aws`, `make`
+and SQL client commands; this skill cannot turn it on.
 
 `make extract` and `make external_object_replicator` connect to the source, and so do the queries
 on the source that [troubleshooting](troubleshooting.md#schema) and
-[datashare-consumer](datashare-consumer.md) ask for; the extract also reads its audit logs. If the
-user can, run all of these under a second role, so the role that deletes cannot log in to
-production; otherwise the run's role needs that access too.
+[datashare-consumer](datashare-consumer.md) ask for; the extract also reads its audit logs. Run
+all of these under a second role, so the role that deletes cannot log in to production; if there
+is none, the user runs them.
 
 ## Two hard stops
 

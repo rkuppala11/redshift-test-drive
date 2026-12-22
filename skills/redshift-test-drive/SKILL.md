@@ -88,9 +88,8 @@ Work through the steps in order. Each step names the file or target it uses.
 
 - One variable at a time: same snapshot, same data, same workload window; only the configuration
   under test differs between baseline and target.
-- Record both configurations now (node type and count from
-  `aws redshift describe-clusters`, or base RPU from `aws redshift-serverless get-workgroup`).
-  They go next to every number you report.
+- Record both configurations now (node type and count from `aws redshift describe-clusters`, or
+  base RPU from `aws redshift-serverless get-workgroup`). They go next to every number you report.
 - Pick a window of 1–4 hours that contains the peak the user cares about; longer windows replay
   for as long as the original.
 
@@ -117,7 +116,8 @@ there). Set `workload_location`, `source_cluster_endpoint` (`<name>.<id>.<region
 `external_schemas`: listing a schema **removes** its statements from the workload into
 `sql_statements_skipped.txt`; leave it empty to replay them (and then make the external tables
 reachable from the target, see step 4). Serverless sources are read from CloudWatch directly;
-there is no export step. Then run the extract (telemetry prefix as above).
+there is no export step. Then run the extract (telemetry prefix as above) under a second role,
+so the role that deletes cannot log in to production; if there is none, the user runs it.
 
 Output lands in `<workload_location>/Extraction_<cluster>_<timestamp>/` as `SQLs.json.gz`,
 `connections.json`, `copy_replacements.csv` and, when statements were skipped,
